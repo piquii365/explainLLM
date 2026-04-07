@@ -1,0 +1,190 @@
+
+<!DOCTYPE html><html lang='en'><head>
+<meta charset='UTF-8'>
+<title>ExplainLLM — run_pipeline</title>
+<style>
+body  { font-family: Segoe UI, Arial, sans-serif; max-width:900px;
+        margin:40px auto; background:#f9f9f9; color:#222; }
+h1    { color:#1F3864; border-bottom:3px solid #2E5090; }
+h2    { color:#2E5090; margin-top:28px; }
+.card { background:#fff; border:1px solid #ddd; border-radius:8px;
+        padding:20px; margin:14px 0; box-shadow:0 1px 4px #0001; }
+.satisfied { background:#e6f4ea; border-left:5px solid #1a7f37; }
+.partial   { background:#fef9e7; border-left:5px solid #b08000; }
+.violated  { background:#fce8e8; border-left:5px solid #c00000; }
+.badge  { padding:3px 10px; border-radius:12px; font-size:.85em;
+          font-weight:bold; color:#fff; display:inline-block; }
+.badge-satisfied { background:#1a7f37; }
+.badge-partial   { background:#b08000; }
+.badge-violated  { background:#c00000; }
+.bar    { background:#eee; border-radius:8px; height:16px; }
+.fill   { background:#2E5090; border-radius:8px; height:16px; }
+.trace  { background:#1e1e1e; color:#d4d4d4; font-family:Consolas;
+          font-size:.85em; padding:14px; border-radius:6px; overflow-x:auto; }
+.label  { font-weight:bold; color:#2E5090; font-size:.8em;
+          text-transform:uppercase; letter-spacing:.1em; }
+.ok  { border-left:4px solid #1a7f37; padding-left:10px; }
+.bad { border-left:4px solid #c00000; padding-left:10px; }
+</style></head><body>
+<h1>&#128196; ExplainLLM Reasoning Report</h1>
+<p><b>Record ID:</b> run_pipeline &nbsp;|&nbsp;
+   <b>Generated:</b> 2026-04-07 10:11:34</p>
+
+
+<h2>&#9989; Requirement Validation</h2>
+<div class='card violated'>
+  <p><b>Requirement:</b> WEEKLY OPERATIONS REVIEW SYSTEM
+HIGH-LEVEL REQUIREMENTS DOCUMENT (v1.0)
+
+1. PURPOSE OF THE SYSTEM
+The system shall provide a centralized platform for capturing, aggregating, and presenting weekly operational data for organizational review meetings.
+It replaces manual presentation preparation with automated dashboards and reporting.
+
+2. SYSTEM OBJECTIVES
+- Automate collection of operational data across departments
+- Provide real-time and weekly summarized metrics
+- Enable structured review of key areas:
+  * Ticketing
+  * Billing
+  * Projects & Tasks
+  * Sales & RFQs
+- Support meeting preparation and reporting
+- Improve visibility and accountability
+
+3. CORE MODULES
+
+3.1 Ticket Management Analytics Module
+- Track ticket volume and closure rate
+- Display:
+  * Tickets in queue
+  * Tickets over last 7 days
+  * Weekly trends
+- Allow filtering by team, priority, status, and time range
+
+3.2 Billing & Worklog Module
+- Track weekly billing performance
+- Display:
+  * Worklogs per employee/project
+  * Billed vs expected hours
+  * Historical trends
+
+3.3 Projects & Tasks Module
+- Track project progress
+- Display:
+  * Active projects
+  * Task completion status
+  * Delays/blockers
+- Categorize by department, project, priority
+
+3.4 Sales & RFQ Module
+- Track RFQs and sales performance
+- Display:
+  * Weekly sales metrics
+  * Pipeline status
+  * Conversion rates
+
+3.5 Survey & Feedback Module
+- Capture feedback
+- Display summarized results and trends
+
+3.6 Meeting & Agenda Module
+- Generate structured weekly meeting agenda
+- Include sections:
+  * Ticket Review
+  * Billing Status
+  * Projects & Tasks
+  * Sales & RFQ Review
+  * AOB
+
+3.7 Reporting & Presentation Module
+- Generate exportable reports (PDF, PowerPoint)
+- Auto-populate slides
+- Support scheduled report generation
+
+4. DATA REQUIREMENTS
+Entities:
+- Tickets
+- Worklogs
+- Projects
+- Tasks
+- Employees
+- Sales Records
+- RFQs
+- Survey Responses
+
+Data Sources:
+- Manual entry (MVP)
+- API integrations (future)
+
+5. USER ROLES
+Admin:
+- Manage system and users
+
+Manager:
+- View dashboards
+- Generate reports
+- Edit agendas
+
+Team Member:
+- Submit updates
+- View limited dashboards
+
+6. FUNCTIONAL REQUIREMENTS
+- Provide dashboards for all modules
+- Support filtering and drill-down
+- Maintain historical records
+- Enable role-based access control
+
+7. NON-FUNCTIONAL REQUIREMENTS
+
+Performance:
+- Dashboard load time < 3 seconds
+
+Scalability:
+- Modular architecture
+
+Security:
+- Authentication (JWT/OAuth)
+- Role-based access control
+- Data encryption
+
+Usability:
+- Clean UI
+- Minimal manual input
+- Export-ready outputs
+
+8. SYSTEM ARCHITECTURE
+- Frontend: React/Angular
+- Backend: Node.js / .NET / Python
+- Database: PostgreSQL / SQL Server
+
+9. MVP SCOPE
+- Ticket dashboard
+- Billing summary
+- Project tracking (basic)
+- Manual data input
+- Simple report export
+
+10. RISKS & ASSUMPTIONS
+Risks:
+- Poor data quality
+- Overengineering dashboards
+- Integration complexity
+
+Assumptions:
+- Data exists in some form
+- Weekly review structure remains consistent</p>
+  <p><b>Verdict:</b> <span class='badge badge-violated'>
+     VIOLATED</span></p>
+  <p><b>Conformance Score:</b> 6%</p>
+  <div class='bar'><div class='fill'
+       style='width:6%'></div></div>
+  <p><b>Embedding Similarity (CodeBERT):</b> 0.9697</p>
+  <p><b>Reasoning:</b> The provided code comprises utility functions for logging prints, saving figures/tables, and loosely handling data loading, but it lacks any domain-specific modules, data models, dashboards, or APIs described in the requirements. There is no evidence of authentication/RBAC, persistence, frontend/backend architecture, or reporting exports (PDF/PPT) and scheduling. Consequently, it does not meet the core or MVP requirements for the Weekly Operations Review System.</p>
+  <p><b>Missing:</b>
+     Ticket Management Analytics: ticket volume/closure tracking, queue counts, last 7 days and weekly trends with filters by team/priority/status/time;  Billing & Worklog: weekly billing performance, worklogs per employee/project, billed vs expected hours, historical trends;  Projects & Tasks: active projects, task completion status, delays/blockers, categorization by department/project/priority;  Sales & RFQ: weekly sales metrics, pipeline status, conversion rates;  Survey & Feedback: capture feedback and display summarized results/trends;  Meeting & Agenda: generate structured weekly agenda with required sections;  Reporting & Presentation: export to PDF/PowerPoint, auto-populated slides, scheduled report generation;  Dashboards and filtering/drill-down UI across all modules;  Data model and persistence for entities (Tickets, Worklogs, Projects, Tasks, Employees, Sales, RFQs, Surveys) with historical records;  Authentication (JWT/OAuth) and role-based access control (Admin/Manager/Team Member);  Backend services (Node/.NET/Python) and database (PostgreSQL/SQL Server) integration;  Frontend application (React/Angular) implementing clean, export-ready UI;  Performance, security (encryption), and scalability concerns addressed;  MVP features: ticket dashboard, billing summary, basic project tracking, manual data input, simple report export; </p>
+  
+</div>
+
+
+</body></html>

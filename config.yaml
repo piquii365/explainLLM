@@ -1,0 +1,23 @@
+# config.yaml — save in project root
+
+project:
+  name: ExplainLLM
+  version: 1.0.0
+
+models:
+  gpt5: gpt-5
+  codebert: microsoft/codebert-base
+  local_llm: codellama/CodeLlama-7b-Instruct-hf
+
+inference:
+  use_local: false
+  quantisation_bits: 4
+  max_tokens: 2048
+  temperature: 0.2
+
+evaluation:
+  output_dir: evaluation\results
+
+explainability:
+  output_format: html
+  template_dir: modules\explainability\templates

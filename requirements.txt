@@ -1,0 +1,36 @@
+# requirements.txt
+
+# Core ML stack
+torch
+torchvision
+transformers
+accelerate
+datasets
+
+# Quantisation (lightweight inference)
+bitsandbytes
+
+# Code analysis (symbolic tools)
+pylint
+astpretty
+
+# OpenAI API (GPT-4 access)
+openai
+
+# Evaluation metrics
+scikit-learn
+numpy
+pandas
+
+# Explanation rendering
+jinja2
+weasyprint
+
+# Notebook support
+jupyter
+matplotlib
+
+# Configuration and utilities
+pyyaml
+python-dotenv
+tqdm

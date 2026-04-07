@@ -1,0 +1,27 @@
+[project]
+name = "explainllm"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "accelerate",
+    "astpretty",
+    "bitsandbytes",
+    "datasets",
+    "jinja2",
+    "jupyter",
+    "matplotlib",
+    "numpy",
+    "openai",
+    "pandas",
+    "pylint",
+    "python-dotenv",
+    "pyyaml",
+    "scikit-learn",
+    "torch",
+    "torchvision",
+    "tqdm",
+    "transformers",
+    "weasyprint",
+]
