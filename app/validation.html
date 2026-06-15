@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExplainLLM — Requirement Validation</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0d1117;
+    --surface:  #161b22;
+    --surface2: #1c2333;
+    --border:   #30363d;
+    --border2:  #21262d;
+    --accent:   #4c8ef7;
+    --accent2:  #79b8ff;
+    --green:    #3fb950;
+    --amber:    #d29922;
+    --red:      #f85149;
+    --text:     #e6edf3;
+    --text2:    #8b949e;
+    --text3:    #6e7681;
+    --mono:     'IBM Plex Mono', monospace;
+    --sans:     'IBM Plex Sans', sans-serif;
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Nav ── */
+  nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 56px;
+    display: flex; align-items: center;
+    position: sticky; top: 0; z-index: 100;
+  }
+
+  .nav-brand {
+    display: flex; align-items: center; gap: 10px;
+    margin-right: 40px; text-decoration: none;
+  }
+
+  .nav-logo {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent) 0%, #6e5ef8 100%);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 14px; font-weight: 600; color: white;
+  }
+
+  .nav-title { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--text); letter-spacing: -0.3px; }
+
+  .nav-links { display: flex; align-items: center; gap: 4px; flex: 1; }
+
+  .nav-link {
+    padding: 6px 14px; border-radius: 6px;
+    font-size: 14px; font-weight: 500; color: var(--text2);
+    text-decoration: none; transition: all 0.15s; cursor: pointer;
+  }
+  .nav-link:hover { color: var(--text); background: var(--surface2); }
+  .nav-link.active { color: var(--accent2); background: rgba(76,142,247,0.1); }
+
+  .nav-right { display: flex; align-items: center; gap: 12px; }
+
+  .nav-badge {
+    font-family: var(--mono); font-size: 11px; padding: 3px 8px;
+    background: rgba(76,142,247,0.15); border: 1px solid rgba(76,142,247,0.3);
+    border-radius: 20px; color: var(--accent2);
+  }
+
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, #6e5ef8, var(--accent));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: white; cursor: pointer;
+  }
+
+  /* ── Window chrome ── */
+  .window-chrome {
+    background: var(--surface2); border-bottom: 1px solid var(--border);
+    padding: 0 32px; height: 36px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .chrome-dots { display: flex; gap: 6px; }
+  .chrome-dot { width: 12px; height: 12px; border-radius: 50%; cursor: pointer; transition: filter 0.15s; }
+  .chrome-dot:hover { filter: brightness(1.3); }
+  .chrome-dot.red   { background: #ff5f57; }
+  .chrome-dot.amber { background: #febc2e; }
+  .chrome-dot.green { background: #28c840; }
+  .chrome-title { font-family: var(--mono); font-size: 12px; color: var(--text2); flex: 1; text-align: center; }
+  .chrome-title span { color: var(--accent2); }
+  .chrome-spacer { width: 48px; }
+
+  /* ── Main ── */
+  .main {
+    flex: 1; padding: 36px 32px;
+    max-width: 860px; width: 100%; margin: 0 auto;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Page header ── */
+  .page-header { margin-bottom: 32px; }
+  .greeting { font-family: var(--mono); font-size: 11px; color: var(--accent); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px; }
+  .page-title { font-size: 24px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; margin-bottom: 6px; }
+  .page-sub { font-size: 14px; color: var(--text2); }
+
+  /* ── Step indicator ── */
+  .steps {
+    display: flex; align-items: center; gap: 0;
+    margin-bottom: 32px;
+  }
+
+  .step-item {
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 12px; font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .step-num.active  { background: rgba(76,142,247,0.2); border: 1px solid var(--accent); color: var(--accent2); }
+  .step-num.done    { background: rgba(63,185,80,0.2);  border: 1px solid var(--green);  color: var(--green); }
+  .step-num.pending { background: var(--surface2); border: 1px solid var(--border); color: var(--text3); }
+
+  .step-label { font-size: 13px; font-weight: 500; }
+  .step-label.active  { color: var(--text); }
+  .step-label.pending { color: var(--text3); }
+
+  .step-connector { flex: 1; height: 1px; background: var(--border2); margin: 0 12px; min-width: 32px; }
+  .step-connector.done { background: var(--green); }
+
+  /* ── Form card ── */
+  .form-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden; margin-bottom: 20px;
+  }
+
+  .form-card-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .form-card-icon {
+    width: 30px; height: 30px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; font-size: 15px;
+  }
+
+  .icon-blue { background: rgba(76,142,247,0.15); }
+
+  .form-card-label {
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+    letter-spacing: 1.4px; text-transform: uppercase; color: var(--text3);
+  }
+
+  .form-card-body { padding: 24px; }
+
+  /* ── Field ── */
+  .field { margin-bottom: 20px; }
+  .field:last-child { margin-bottom: 0; }
+
+  .field-label {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.8px; color: var(--text3); margin-bottom: 8px;
+  }
+
+  .field-required {
+    color: var(--accent); font-size: 14px; line-height: 1;
+  }
+
+  .field-hint {
+    font-size: 11px; color: var(--text3);
+    font-family: var(--mono); margin-bottom: 8px; margin-top: -4px;
+  }
+
+  input[type="text"],
+  textarea,
+  select {
+    width: 100%; background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: 6px; padding: 10px 14px;
+    font-family: var(--sans); font-size: 14px;
+    color: var(--text); outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    resize: vertical;
+  }
+
+  input[type="text"]:focus,
+  textarea:focus,
+  select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(76,142,247,0.12);
+  }
+
+  input[type="text"]::placeholder,
+  textarea::placeholder { color: var(--text3); }
+
+  textarea { min-height: 90px; }
+
+  select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236e7681' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; cursor: pointer; }
+
+  /* code textarea */
+  .code-field {
+    font-family: var(--mono) !important;
+    font-size: 12px !important;
+    min-height: 200px;
+    background: var(--bg) !important;
+    color: var(--accent2) !important;
+    border-color: var(--border2);
+    line-height: 1.7;
+    tab-size: 4;
+  }
+
+  /* ── Upload zone ── */
+  .upload-zone {
+    border: 1px dashed var(--border);
+    border-radius: 8px; padding: 28px 20px;
+    text-align: center; cursor: pointer;
+    transition: all 0.2s; background: var(--bg);
+    position: relative; overflow: hidden;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(76,142,247,0.05);
+  }
+
+  .upload-icon { font-size: 28px; margin-bottom: 10px; }
+
+  .upload-text { font-size: 14px; color: var(--text2); margin-bottom: 4px; }
+  .upload-text strong { color: var(--accent2); }
+
+  .upload-sub { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+
+  .upload-input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  .file-chosen {
+    display: none; align-items: center; gap: 10px;
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: 6px; padding: 10px 14px; margin-top: 10px;
+  }
+
+  .file-chosen.show { display: flex; }
+
+  .file-chosen-name { font-family: var(--mono); font-size: 12px; color: var(--accent2); flex: 1; }
+
+  .file-chosen-remove {
+    background: none; border: none; cursor: pointer;
+    color: var(--text3); font-size: 16px; line-height: 1;
+    padding: 0 4px; transition: color 0.15s;
+  }
+  .file-chosen-remove:hover { color: var(--red); }
+
+  /* ── Toggle row ── */
+  .toggle-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid var(--border2);
+  }
+  .toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .toggle-row:first-child { padding-top: 0; }
+
+  .toggle {
+    width: 36px; height: 20px;
+    background: var(--border); border-radius: 10px;
+    position: relative; cursor: pointer;
+    transition: background 0.2s; flex-shrink: 0;
+    border: none; outline: none;
+  }
+  .toggle::after {
+    content: ''; position: absolute;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: white; top: 3px; left: 3px;
+    transition: transform 0.2s;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle.on::after { transform: translateX(16px); }
+
+  .toggle-label { font-size: 13px; color: var(--text2); flex: 1; }
+  .toggle-label strong { color: var(--text); font-weight: 500; display: block; }
+
+  /* ── Threshold slider ── */
+  .slider-row { display: flex; align-items: center; gap: 14px; }
+
+  input[type="range"] {
+    flex: 1; -webkit-appearance: none; height: 4px;
+    background: var(--border); border-radius: 2px; outline: none; cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px;
+    border-radius: 50%; background: var(--accent);
+    border: 2px solid var(--bg); cursor: pointer;
+    box-shadow: 0 0 0 3px rgba(76,142,247,0.2);
+  }
+
+  .slider-val {
+    font-family: var(--mono); font-size: 13px; font-weight: 600;
+    color: var(--accent2); min-width: 36px; text-align: right;
+  }
+
+  /* ── Field row ── */
+  .field-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  }
+
+  /* ── Action row ── */
+  .action-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; margin-top: 8px;
+  }
+
+  .action-left { display: flex; align-items: center; gap: 10px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 20px; border-radius: 6px;
+    font-size: 14px; font-weight: 600; border: none;
+    cursor: pointer; transition: all 0.15s;
+    text-decoration: none; font-family: var(--sans);
+  }
+
+  .btn-ghost {
+    background: transparent; border: 1px solid var(--border); color: var(--text2);
+  }
+  .btn-ghost:hover { border-color: var(--text2); color: var(--text); }
+
+  .btn-primary {
+    background: var(--accent); color: white;
+    box-shadow: 0 0 20px rgba(76,142,247,0.3);
+  }
+  .btn-primary:hover { background: #5a9bf8; box-shadow: 0 0 28px rgba(76,142,247,0.45); transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-primary:disabled {
+    opacity: 0.5; cursor: not-allowed; transform: none;
+    box-shadow: none;
+  }
+
+  /* ── Preview pane ── */
+  .preview-bar {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 18px;
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 20px; flex-wrap: wrap;
+  }
+
+  .preview-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text3); }
+
+  .preview-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: 6px; padding: 4px 10px;
+    font-family: var(--mono); font-size: 11px; color: var(--text2);
+  }
+
+  .preview-chip .chip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+  /* spinner */
+  .spinner {
+    display: none; width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white; border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  .spinner.show { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Footer ── */
+  footer {
+    padding: 16px 32px; border-top: 1px solid var(--border2);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; color: var(--text3); font-family: var(--mono);
+  }
+
+  .footer-status { display: flex; align-items: center; gap: 6px; }
+
+  .status-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green); box-shadow: 0 0 6px var(--green);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+</style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav>
+  <a href="dashboard.html" class="nav-brand">
+    <div class="nav-logo">EL</div>
+    <span class="nav-title">ExplainLLM</span>
+  </a>
+  <div class="nav-links">
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="validation.html" class="nav-link active">Validate</a>
+    <a href="debug.html" class="nav-link">Debug</a>
+    <a href="report.html" class="nav-link">Reports</a>
+    <a href="#" class="nav-link">Evaluation</a>
+    <a href="#" class="nav-link">Settings</a>
+  </div>
+  <div class="nav-right">
+    <span class="nav-badge">v1.0.0</span>
+    <div class="avatar">TM</div>
+  </div>
+</nav>
+
+<!-- Window chrome -->
+<div class="window-chrome">
+  <div class="chrome-dots">
+    <div class="chrome-dot red"   onclick="window.location='dashboard.html'"></div>
+    <div class="chrome-dot amber"></div>
+    <div class="chrome-dot green"></div>
+  </div>
+  <div class="chrome-title">ExplainLLM — <span>Requirement Validation</span></div>
+  <div class="chrome-spacer"></div>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- Page header -->
+  <div class="page-header">
+    <div class="greeting">// Module 1</div>
+    <h1 class="page-title">Requirement Validation</h1>
+    <p class="page-sub">Paste or upload source code and a requirement. The model checks semantic conformance and returns a scored report.</p>
+  </div>
+
+  <!-- Step indicator -->
+  <div class="steps">
+    <div class="step-item">
+      <div class="step-num active" id="s1">1</div>
+      <span class="step-label active">Input</span>
+    </div>
+    <div class="step-connector" id="c1"></div>
+    <div class="step-item">
+      <div class="step-num pending" id="s2">2</div>
+      <span class="step-label pending" id="sl2">Analysis</span>
+    </div>
+    <div class="step-connector" id="c2"></div>
+    <div class="step-item">
+      <div class="step-num pending" id="s3">3</div>
+      <span class="step-label pending" id="sl3">Report</span>
+    </div>
+  </div>
+
+  <!-- Preview bar -->
+  <div class="preview-bar">
+    <span class="preview-label">Session</span>
+    <div class="preview-chip"><div class="chip-dot"></div><span id="prev-file">No file selected</span></div>
+    <div class="preview-chip" id="prev-model-chip">Model: <span id="prev-model">GPT-4</span></div>
+    <div class="preview-chip" id="prev-thresh-chip">Threshold: <span id="prev-thresh">0.70</span></div>
+  </div>
+
+  <!-- Card 1: Source code -->
+  <div class="form-card" style="animation-delay:0.05s">
+    <div class="form-card-header">
+      <div class="form-card-icon icon-blue">📄</div>
+      <span class="form-card-label">Source Code</span>
+    </div>
+    <div class="form-card-body">
+
+      <div class="field">
+        <div class="field-label">Upload file <span class="field-required">*</span></div>
+        <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+          <input type="file" id="fileInput" class="upload-input" accept=".py,.js,.ts,.java,.c,.cpp,.go,.rb" onchange="handleFile(this)">
+          <div class="upload-icon">📂</div>
+          <div class="upload-text"><strong>Click to browse</strong> or drag & drop</div>
+          <div class="upload-sub">.py · .js · .ts · .java · .c · .cpp · .go · .rb</div>
+        </div>
+        <div class="file-chosen" id="fileChosen">
+          <span class="file-chosen-name" id="fileName">—</span>
+          <button class="file-chosen-remove" onclick="removeFile()">✕</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">— or paste code directly <span class="field-required">*</span></div>
+        <div class="field-hint">// Paste the complete source file or relevant snippet</div>
+        <textarea id="codeInput" class="code-field" placeholder="def login(email, password):&#10;    user = db.find_by_email(email)&#10;    if user and check_hash(password, user.pw_hash):&#10;        return generate_token(user)&#10;    return None" oninput="updatePreview()"></textarea>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Card 2: Requirement -->
+  <div class="form-card" style="animation-delay:0.10s">
+    <div class="form-card-header">
+      <div class="form-card-icon icon-blue">📋</div>
+      <span class="form-card-label">Requirement</span>
+    </div>
+    <div class="form-card-body">
+
+      <div class="field">
+        <div class="field-label">Requirement statement <span class="field-required">*</span></div>
+        <div class="field-hint">// Write in natural language. E.g. "The system shall…"</div>
+        <textarea id="reqInput" placeholder="The system shall authenticate users using email and password." oninput="updatePreview()" style="min-height:72px;"></textarea>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <div class="field-label">Requirement ID</div>
+          <input type="text" id="reqId" placeholder="REQ-001" oninput="updatePreview()">
+        </div>
+        <div class="field">
+          <div class="field-label">Category</div>
+          <select id="reqCat" onchange="updatePreview()">
+            <option value="">— Select —</option>
+            <option>Functional</option>
+            <option>Security</option>
+            <option>Performance</option>
+            <option>Usability</option>
+            <option>Reliability</option>
+          </select>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Card 3: Analysis options -->
+  <div class="form-card" style="animation-delay:0.15s">
+    <div class="form-card-header">
+      <div class="form-card-icon icon-blue">⚙️</div>
+      <span class="form-card-label">Analysis Options</span>
+    </div>
+    <div class="form-card-body">
+
+      <div class="field">
+        <div class="field-label">Inference model</div>
+        <select id="modelSel" onchange="updatePreview()">
+          <option>GPT-4</option>
+          <option>GPT-3.5 Turbo</option>
+          <option>Claude 3 Opus</option>
+          <option>Local (Offline)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Conformance threshold</div>
+        <div class="field-hint">// Reports SATISFIED only when score ≥ threshold</div>
+        <div class="slider-row">
+          <input type="range" id="thresh" min="0" max="1" step="0.05" value="0.70"
+            oninput="document.getElementById('threshVal').textContent=parseFloat(this.value).toFixed(2);updatePreview()">
+          <span class="slider-val" id="threshVal">0.70</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Output options</div>
+        <div class="toggle-row">
+          <button class="toggle on" id="tog1" onclick="toggleBtn('tog1')"></button>
+          <div class="toggle-label"><strong>Generate CodeBERT similarity score</strong>Compute vector similarity alongside LLM verdict</div>
+        </div>
+        <div class="toggle-row">
+          <button class="toggle on" id="tog2" onclick="toggleBtn('tog2')"></button>
+          <div class="toggle-label"><strong>Include reasoning trace</strong>Attach chain-of-thought explanation to report</div>
+        </div>
+        <div class="toggle-row">
+          <button class="toggle" id="tog3" onclick="toggleBtn('tog3')"></button>
+          <div class="toggle-label"><strong>Export HTML report</strong>Auto-generate report.html after analysis</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="action-row">
+    <div class="action-left">
+      <a href="dashboard.html" class="btn btn-ghost">← Cancel</a>
+      <button class="btn btn-ghost" onclick="resetForm()">↺ Reset</button>
+    </div>
+    <button class="btn btn-primary" id="runBtn" onclick="runValidation()" disabled>
+      <span class="spinner" id="spinner"></span>
+      <span id="runLabel">🔍 Run Validation</span>
+    </button>
+  </div>
+
+</div>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-status">
+    <div class="status-dot"></div>
+    <span>GPT-4 API · Connected</span>
+  </div>
+  <span>ExplainLLM v1.0.0 · Blessing E. Nyakabau R227797R</span>
+  <span>© University of Zimbabwe 2026</span>
+</footer>
+
+<script>
+  // ── Drag & drop ──
+  const zone = document.getElementById('uploadZone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('drag-over');
+    const f = e.dataTransfer.files[0];
+    if (f) setFile(f);
+  });
+
+  function handleFile(input) {
+    if (input.files[0]) setFile(input.files[0]);
+  }
+
+  function setFile(f) {
+    document.getElementById('fileName').textContent = f.name;
+    document.getElementById('fileChosen').classList.add('show');
+    document.getElementById('prev-file').textContent = f.name;
+    const r = new FileReader();
+    r.onload = e => { document.getElementById('codeInput').value = e.target.result; };
+    r.readAsText(f);
+    checkReady();
+  }
+
+  function removeFile() {
+    document.getElementById('fileInput').value = '';
+    document.getElementById('fileChosen').classList.remove('show');
+    document.getElementById('prev-file').textContent = 'No file selected';
+    checkReady();
+  }
+
+  // ── Toggle ──
+  function toggleBtn(id) {
+    document.getElementById(id).classList.toggle('on');
+  }
+
+  // ── Preview update ──
+  function updatePreview() {
+    document.getElementById('prev-model').textContent  = document.getElementById('modelSel').value;
+    document.getElementById('prev-thresh').textContent = parseFloat(document.getElementById('thresh').value).toFixed(2);
+    checkReady();
+  }
+
+  function checkReady() {
+    const code = document.getElementById('codeInput').value.trim();
+    const req  = document.getElementById('reqInput').value.trim();
+    document.getElementById('runBtn').disabled = !(code && req);
+  }
+
+  // ── Reset ──
+  function resetForm() {
+    document.getElementById('codeInput').value = '';
+    document.getElementById('reqInput').value  = '';
+    document.getElementById('reqId').value     = '';
+    document.getElementById('reqCat').value    = '';
+    document.getElementById('thresh').value    = '0.70';
+    document.getElementById('threshVal').textContent = '0.70';
+    document.getElementById('modelSel').value  = 'GPT-4';
+    removeFile();
+    updatePreview();
+  }
+
+  // ── Run ──
+  function runValidation() {
+    const btn = document.getElementById('runBtn');
+    const spinner = document.getElementById('spinner');
+    const label   = document.getElementById('runLabel');
+    btn.disabled = true;
+    spinner.classList.add('show');
+    label.textContent = 'Analysing…';
+
+    // Step animation
+    setTimeout(() => {
+      document.getElementById('s1').className = 'step-num done';
+      document.getElementById('s1').textContent = '✓';
+      document.getElementById('c1').classList.add('done');
+      document.getElementById('s2').className = 'step-num active';
+      document.getElementById('sl2').className = 'step-label active';
+    }, 800);
+
+    setTimeout(() => {
+      document.getElementById('s2').className = 'step-num done';
+      document.getElementById('s2').textContent = '✓';
+      document.getElementById('c2').classList.add('done');
+      document.getElementById('s3').className = 'step-num active';
+      document.getElementById('sl3').className = 'step-label active';
+      label.textContent = 'Generating report…';
+    }, 2200);
+
+    setTimeout(() => {
+      window.location.href = 'report.html';
+    }, 3400);
+  }
+
+  updatePreview();
+</script>
+
+</body>
+</html>

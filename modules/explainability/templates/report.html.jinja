@@ -70,4 +70,24 @@ h2    { color:#2E5090; margin-top:28px; }
   <p>Verification: <b>{{ 'PASSED ✓' if e.passed else 'FAILED ✗' }}</b></p>
 {% endif %}
 </div>{% endfor %}{% endif %}
+
+{% if compliance %}
+<h2>&#128274; Security &amp; Compliance Checks</h2>
+<div class='card'>
+  <p><b>Compliance Score:</b> {{ (compliance.compliance_score*100)|int }}%</p>
+  <div class='bar'><div class='fill'
+       style='width:{{ (compliance.compliance_score*100)|int }}%'></div></div>
+  <p><b>Rationale:</b> {{ compliance.rationale }}</p>
+  {% if compliance.violations %}
+    <p><b>Detected Issues:</b></p>
+    <ul>
+      {% for v in compliance.violations %}
+      <li>[{{ v.constraint_id }}] {{ v.message }}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No security violations were reported by static checks.</p>
+  {% endif %}
+</div>
+{% endif %}
 </body></html>

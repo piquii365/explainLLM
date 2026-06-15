@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExplainLLM — AutoSD Debugging</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0d1117;
+    --surface:  #161b22;
+    --surface2: #1c2333;
+    --border:   #30363d;
+    --border2:  #21262d;
+    --accent:   #4c8ef7;
+    --accent2:  #79b8ff;
+    --green:    #3fb950;
+    --amber:    #d29922;
+    --red:      #f85149;
+    --orange:   #f78166;
+    --purple:   #bc8cff;
+    --text:     #e6edf3;
+    --text2:    #8b949e;
+    --text3:    #6e7681;
+    --mono:     'IBM Plex Mono', monospace;
+    --sans:     'IBM Plex Sans', sans-serif;
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+  }
+
+  /* ── Nav ── */
+  nav {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 32px; height: 56px;
+    display: flex; align-items: center;
+    position: sticky; top: 0; z-index: 100;
+  }
+
+  .nav-brand { display: flex; align-items: center; gap: 10px; margin-right: 40px; text-decoration: none; }
+
+  .nav-logo {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent) 0%, #6e5ef8 100%);
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 14px; font-weight: 600; color: white;
+  }
+
+  .nav-title { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--text); letter-spacing: -0.3px; }
+
+  .nav-links { display: flex; align-items: center; gap: 4px; flex: 1; }
+
+  .nav-link {
+    padding: 6px 14px; border-radius: 6px;
+    font-size: 14px; font-weight: 500; color: var(--text2);
+    text-decoration: none; transition: all 0.15s; cursor: pointer;
+  }
+  .nav-link:hover { color: var(--text); background: var(--surface2); }
+  .nav-link.active { color: #f78166; background: rgba(247,129,102,0.1); }
+
+  .nav-right { display: flex; align-items: center; gap: 12px; }
+
+  .nav-badge {
+    font-family: var(--mono); font-size: 11px; padding: 3px 8px;
+    background: rgba(76,142,247,0.15); border: 1px solid rgba(76,142,247,0.3);
+    border-radius: 20px; color: var(--accent2);
+  }
+
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, #6e5ef8, var(--accent));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: white; cursor: pointer;
+  }
+
+  /* ── Window chrome ── */
+  .window-chrome {
+    background: var(--surface2); border-bottom: 1px solid var(--border);
+    padding: 0 32px; height: 36px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .chrome-dots { display: flex; gap: 6px; }
+  .chrome-dot { width: 12px; height: 12px; border-radius: 50%; cursor: pointer; transition: filter 0.15s; }
+  .chrome-dot:hover { filter: brightness(1.3); }
+  .chrome-dot.red   { background: #ff5f57; }
+  .chrome-dot.amber { background: #febc2e; }
+  .chrome-dot.green { background: #28c840; }
+  .chrome-title { font-family: var(--mono); font-size: 12px; color: var(--text2); flex: 1; text-align: center; }
+  .chrome-title span { color: var(--orange); }
+  .chrome-spacer { width: 48px; }
+
+  /* ── Main ── */
+  .main {
+    flex: 1; padding: 36px 32px;
+    max-width: 860px; width: 100%; margin: 0 auto;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Page header ── */
+  .page-header { margin-bottom: 32px; }
+  .greeting { font-family: var(--mono); font-size: 11px; color: var(--orange); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px; }
+  .page-title { font-size: 24px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; margin-bottom: 6px; }
+  .page-sub { font-size: 14px; color: var(--text2); }
+
+  /* ── ASD cycle diagram ── */
+  .cycle-bar {
+    display: flex; align-items: stretch;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden; margin-bottom: 32px;
+  }
+
+  .cycle-step {
+    flex: 1; padding: 14px 12px; text-align: center;
+    border-right: 1px solid var(--border2); position: relative;
+  }
+  .cycle-step:last-child { border-right: none; }
+
+  .cycle-step::after {
+    content: '→';
+    position: absolute; right: -10px; top: 50%; transform: translateY(-50%);
+    font-size: 13px; color: var(--text3); z-index: 1;
+  }
+  .cycle-step:last-child::after { display: none; }
+
+  .cycle-num {
+    font-family: var(--mono); font-size: 10px; font-weight: 600;
+    letter-spacing: 1px; margin-bottom: 4px;
+  }
+
+  .cycle-name { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .cycle-desc { font-size: 10px; color: var(--text3); }
+
+  .cyc-h { .cycle-num { color: var(--purple); } }
+  .cyc-e { .cycle-num { color: var(--amber);  } }
+  .cyc-p { .cycle-num { color: var(--accent2);} }
+  .cyc-v { .cycle-num { color: var(--green);  } }
+
+  .cycle-step:nth-child(1) .cycle-num { color: var(--purple); }
+  .cycle-step:nth-child(2) .cycle-num { color: var(--amber);  }
+  .cycle-step:nth-child(3) .cycle-num { color: var(--accent2);}
+  .cycle-step:nth-child(4) .cycle-num { color: var(--green);  }
+
+  /* ── Form card ── */
+  .form-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden; margin-bottom: 20px;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .form-card:nth-child(1) { animation-delay: 0.05s; }
+  .form-card:nth-child(2) { animation-delay: 0.10s; }
+  .form-card:nth-child(3) { animation-delay: 0.15s; }
+  .form-card:nth-child(4) { animation-delay: 0.20s; }
+
+  .form-card-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .form-card-icon {
+    width: 30px; height: 30px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; font-size: 15px;
+  }
+
+  .icon-orange { background: rgba(247,129,102,0.15); }
+  .icon-purple { background: rgba(188,140,255,0.15); }
+  .icon-amber  { background: rgba(210,153,34,0.15);  }
+  .icon-blue   { background: rgba(76,142,247,0.15);  }
+
+  .form-card-label {
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+    letter-spacing: 1.4px; text-transform: uppercase; color: var(--text3);
+  }
+
+  .form-card-body { padding: 24px; }
+
+  /* ── Fields ── */
+  .field { margin-bottom: 20px; }
+  .field:last-child { margin-bottom: 0; }
+
+  .field-label {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.8px; color: var(--text3); margin-bottom: 8px;
+  }
+
+  .field-required { color: var(--orange); font-size: 14px; line-height: 1; }
+
+  .field-hint { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-bottom: 8px; margin-top: -4px; }
+
+  input[type="text"],
+  textarea,
+  select {
+    width: 100%; background: var(--bg);
+    border: 1px solid var(--border2); border-radius: 6px;
+    padding: 10px 14px; font-family: var(--sans); font-size: 14px;
+    color: var(--text); outline: none; resize: vertical;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  input[type="text"]:focus,
+  textarea:focus,
+  select:focus {
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px rgba(247,129,102,0.12);
+  }
+
+  input[type="text"]::placeholder,
+  textarea::placeholder { color: var(--text3); }
+
+  textarea { min-height: 90px; }
+
+  select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236e7681' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; cursor: pointer; }
+
+  .code-field {
+    font-family: var(--mono) !important; font-size: 12px !important;
+    min-height: 200px; background: var(--bg) !important;
+    color: var(--accent2) !important; line-height: 1.7; tab-size: 4;
+  }
+
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .field-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+  /* ── Upload zone ── */
+  .upload-zone {
+    border: 1px dashed var(--border); border-radius: 8px; padding: 28px 20px;
+    text-align: center; cursor: pointer; transition: all 0.2s; background: var(--bg);
+    position: relative; overflow: hidden;
+  }
+  .upload-zone:hover, .upload-zone.drag-over { border-color: var(--orange); background: rgba(247,129,102,0.05); }
+  .upload-icon { font-size: 28px; margin-bottom: 10px; }
+  .upload-text { font-size: 14px; color: var(--text2); margin-bottom: 4px; }
+  .upload-text strong { color: var(--orange); }
+  .upload-sub { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+  .upload-input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  .file-chosen {
+    display: none; align-items: center; gap: 10px;
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: 6px; padding: 10px 14px; margin-top: 10px;
+  }
+  .file-chosen.show { display: flex; }
+  .file-chosen-name { font-family: var(--mono); font-size: 12px; color: var(--orange); flex: 1; }
+  .file-chosen-remove { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 16px; transition: color 0.15s; }
+  .file-chosen-remove:hover { color: var(--red); }
+
+  /* ── Test case rows ── */
+  .test-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+
+  .test-row {
+    display: flex; gap: 8px; align-items: center;
+    animation: fadeUp 0.25s ease both;
+  }
+
+  .test-row input { flex: 1; }
+
+  .test-row .test-expected {
+    width: 120px; flex-shrink: 0;
+  }
+
+  .test-row-num {
+    font-family: var(--mono); font-size: 11px; color: var(--text3);
+    width: 20px; flex-shrink: 0; text-align: right;
+  }
+
+  .test-remove {
+    background: none; border: none; cursor: pointer; color: var(--text3);
+    font-size: 16px; transition: color 0.15s; padding: 0 4px;
+  }
+  .test-remove:hover { color: var(--red); }
+
+  .add-test-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 6px; font-size: 12px; font-weight: 600;
+    background: rgba(247,129,102,0.1); border: 1px solid rgba(247,129,102,0.3);
+    color: var(--orange); cursor: pointer; transition: all 0.15s; font-family: var(--sans);
+  }
+  .add-test-btn:hover { background: rgba(247,129,102,0.2); }
+
+  /* ── Toggle ── */
+  .toggle-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border2); }
+  .toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .toggle-row:first-child { padding-top: 0; }
+
+  .toggle {
+    width: 36px; height: 20px; background: var(--border); border-radius: 10px;
+    position: relative; cursor: pointer; transition: background 0.2s;
+    flex-shrink: 0; border: none; outline: none;
+  }
+  .toggle::after {
+    content: ''; position: absolute; width: 14px; height: 14px;
+    border-radius: 50%; background: white; top: 3px; left: 3px; transition: transform 0.2s;
+  }
+  .toggle.on { background: var(--orange); }
+  .toggle.on::after { transform: translateX(16px); }
+
+  .toggle-label { font-size: 13px; color: var(--text2); flex: 1; }
+  .toggle-label strong { color: var(--text); font-weight: 500; display: block; }
+
+  /* ── Slider ── */
+  .slider-row { display: flex; align-items: center; gap: 14px; }
+  input[type="range"] { flex: 1; -webkit-appearance: none; height: 4px; background: var(--border); border-radius: 2px; outline: none; cursor: pointer; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--orange); border: 2px solid var(--bg); cursor: pointer; box-shadow: 0 0 0 3px rgba(247,129,102,0.2); }
+  .slider-val { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--orange); min-width: 36px; text-align: right; }
+
+  /* ── Mode selector ── */
+  .mode-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .mode-pill {
+    padding: 8px 16px; border-radius: 6px; cursor: pointer;
+    font-size: 13px; font-weight: 500; transition: all 0.15s;
+    border: 1px solid var(--border); color: var(--text2); background: transparent;
+    font-family: var(--sans);
+  }
+  .mode-pill:hover { border-color: var(--orange); color: var(--text); }
+  .mode-pill.selected {
+    background: rgba(247,129,102,0.15); border-color: rgba(247,129,102,0.5);
+    color: var(--orange); font-weight: 600;
+  }
+
+  /* ── Preview bar ── */
+  .preview-bar {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 18px;
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 20px; flex-wrap: wrap;
+  }
+
+  .preview-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text3); }
+
+  .preview-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: 6px; padding: 4px 10px;
+    font-family: var(--mono); font-size: 11px; color: var(--text2);
+  }
+
+  .preview-chip .chip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--orange); }
+
+  /* ── Step indicator ── */
+  .steps { display: flex; align-items: center; gap: 0; margin-bottom: 32px; }
+  .step-item { display: flex; align-items: center; gap: 10px; }
+
+  .step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 12px; font-weight: 600; flex-shrink: 0;
+  }
+  .step-num.active  { background: rgba(247,129,102,0.2); border: 1px solid var(--orange); color: var(--orange); }
+  .step-num.done    { background: rgba(63,185,80,0.2);   border: 1px solid var(--green);  color: var(--green); }
+  .step-num.pending { background: var(--surface2); border: 1px solid var(--border); color: var(--text3); }
+
+  .step-label { font-size: 13px; font-weight: 500; }
+  .step-label.active  { color: var(--text); }
+  .step-label.pending { color: var(--text3); }
+
+  .step-connector { flex: 1; height: 1px; background: var(--border2); margin: 0 12px; min-width: 32px; }
+  .step-connector.done { background: var(--green); }
+
+  /* ── Actions ── */
+  .action-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 8px; }
+  .action-left { display: flex; align-items: center; gap: 10px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 20px; border-radius: 6px;
+    font-size: 14px; font-weight: 600; border: none;
+    cursor: pointer; transition: all 0.15s;
+    text-decoration: none; font-family: var(--sans);
+  }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text2); }
+  .btn-ghost:hover { border-color: var(--text2); color: var(--text); }
+
+  .btn-debug {
+    background: var(--orange); color: white;
+    box-shadow: 0 0 20px rgba(247,129,102,0.3);
+  }
+  .btn-debug:hover { background: #f8927a; box-shadow: 0 0 28px rgba(247,129,102,0.45); transform: translateY(-1px); }
+  .btn-debug:active { transform: translateY(0); }
+  .btn-debug:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* spinner */
+  .spinner { display: none; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  .spinner.show { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Footer ── */
+  footer {
+    padding: 16px 32px; border-top: 1px solid var(--border2);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; color: var(--text3); font-family: var(--mono);
+  }
+  .footer-status { display: flex; align-items: center; gap: 6px; }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+</style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav>
+  <a href="dashboard.html" class="nav-brand">
+    <div class="nav-logo">EL</div>
+    <span class="nav-title">ExplainLLM</span>
+  </a>
+  <div class="nav-links">
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="validation.html" class="nav-link">Validate</a>
+    <a href="debug.html"      class="nav-link active">Debug</a>
+    <a href="report.html"     class="nav-link">Reports</a>
+    <a href="#" class="nav-link">Evaluation</a>
+    <a href="#" class="nav-link">Settings</a>
+  </div>
+  <div class="nav-right">
+    <span class="nav-badge">v1.0.0</span>
+    <div class="avatar">TM</div>
+  </div>
+</nav>
+
+<!-- Window chrome -->
+<div class="window-chrome">
+  <div class="chrome-dots">
+    <div class="chrome-dot red"   onclick="window.location='dashboard.html'"></div>
+    <div class="chrome-dot amber"></div>
+    <div class="chrome-dot green"></div>
+  </div>
+  <div class="chrome-title">ExplainLLM — <span>AutoSD Debugging</span></div>
+  <div class="chrome-spacer"></div>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- Page header -->
+  <div class="page-header">
+    <div class="greeting">// Module 2</div>
+    <h1 class="page-title">AutoSD Debugging</h1>
+    <p class="page-sub">Provide the faulty code and failing tests. The system will hypothesise faults, run experiments, generate a patch, and verify it.</p>
+  </div>
+
+  <!-- ASD cycle diagram -->
+  <div class="cycle-bar">
+    <div class="cycle-step">
+      <div class="cycle-num">01 · HYPOTHESISE</div>
+      <div class="cycle-name">Fault Hypothesis</div>
+      <div class="cycle-desc">LLM generates candidate faults</div>
+    </div>
+    <div class="cycle-step">
+      <div class="cycle-num">02 · EXPERIMENT</div>
+      <div class="cycle-name">Test Assertion</div>
+      <div class="cycle-desc">Assertions confirm or refute</div>
+    </div>
+    <div class="cycle-step">
+      <div class="cycle-num">03 · PATCH</div>
+      <div class="cycle-name">Code Repair</div>
+      <div class="cycle-desc">Minimal fix is generated</div>
+    </div>
+    <div class="cycle-step">
+      <div class="cycle-num">04 · VERIFY</div>
+      <div class="cycle-name">Full Test Suite</div>
+      <div class="cycle-desc">All tests must pass</div>
+    </div>
+  </div>
+
+  <!-- Step indicator -->
+  <div class="steps">
+    <div class="step-item">
+      <div class="step-num active" id="s1">1</div>
+      <span class="step-label active">Input</span>
+    </div>
+    <div class="step-connector" id="c1"></div>
+    <div class="step-item">
+      <div class="step-num pending" id="s2">2</div>
+      <span class="step-label pending" id="sl2">Hypothesise</span>
+    </div>
+    <div class="step-connector" id="c2"></div>
+    <div class="step-item">
+      <div class="step-num pending" id="s3">3</div>
+      <span class="step-label pending" id="sl3">Experiment</span>
+    </div>
+    <div class="step-connector" id="c3"></div>
+    <div class="step-item">
+      <div class="step-num pending" id="s4">4</div>
+      <span class="step-label pending" id="sl4">Patch & Verify</span>
+    </div>
+  </div>
+
+  <!-- Preview bar -->
+  <div class="preview-bar">
+    <span class="preview-label">Session</span>
+    <div class="preview-chip"><div class="chip-dot"></div><span id="prev-file">No file selected</span></div>
+    <div class="preview-chip">Model: <span id="prev-model">GPT-4</span></div>
+    <div class="preview-chip">Mode: <span id="prev-mode">Full AutoSD</span></div>
+    <div class="preview-chip">Tests: <span id="prev-tests">0</span></div>
+  </div>
+
+  <!-- Card 1: Faulty source code -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <div class="form-card-icon icon-orange">🐛</div>
+      <span class="form-card-label">Faulty Source Code</span>
+    </div>
+    <div class="form-card-body">
+
+      <div class="field">
+        <div class="field-label">Upload file <span class="field-required">*</span></div>
+        <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+          <input type="file" id="fileInput" class="upload-input" accept=".py,.js,.ts,.java,.c,.cpp,.go,.rb" onchange="handleFile(this)">
+          <div class="upload-icon">📂</div>
+          <div class="upload-text"><strong>Click to browse</strong> or drag & drop</div>
+          <div class="upload-sub">.py · .js · .ts · .java · .c · .cpp · .go · .rb</div>
+        </div>
+        <div class="file-chosen" id="fileChosen">
+          <span class="file-chosen-name" id="fileName">—</span>
+          <button class="file-chosen-remove" onclick="removeFile()">✕</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">— or paste faulty code <span class="field-required">*</span></div>
+        <div class="field-hint">// Paste the complete file or the relevant buggy function(s)</div>
+        <textarea id="codeInput" class="code-field"
+          placeholder="def divide(a, b):&#10;    return a / b   # BUG: no zero-division guard" oninput="checkReady()"></textarea>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <div class="field-label">Filename / module</div>
+          <input type="text" id="filenameField" placeholder="e.g. divide.py" oninput="updatePreview()">
+        </div>
+        <div class="field">
+          <div class="field-label">Language</div>
+          <select id="langSel" onchange="updatePreview()">
+            <option>Python</option>
+            <option>JavaScript</option>
+            <option>TypeScript</option>
+            <option>Java</option>
+            <option>C</option>
+            <option>C++</option>
+            <option>Go</option>
+            <option>Ruby</option>
+          </select>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Card 2: Fault description -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <div class="form-card-icon icon-purple">🔬</div>
+      <span class="form-card-label">Fault Description</span>
+    </div>
+    <div class="form-card-body">
+
+      <div class="field">
+        <div class="field-label">Observed bug / symptom <span class="field-required">*</span></div>
+        <div class="field-hint">// Describe what goes wrong. Include error messages if available.</div>
+        <textarea id="bugDesc" placeholder="The divide() function raises ZeroDivisionError when b=0. Expected: return None or 0." oninput="checkReady()" style="min-height:72px;"></textarea>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Expected correct behaviour</div>
+        <textarea id="expectedBeh" placeholder="When b is zero, the function should return None gracefully without raising an exception." style="min-height:60px;"></textarea>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <div class="field-label">Bug category</div>
+          <select id="bugCat">
+            <option value="">— Select —</option>
+            <option>Logic Error</option>
+            <option>Edge Case Missing</option>
+            <option>Off-by-one</option>
+            <option>Null / None Reference</option>
+            <option>Type Mismatch</option>
+            <option>Division by Zero</option>
+            <option>Race Condition</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-label">Severity</div>
+          <select id="severity">
+            <option>Critical</option>
+            <option selected>Major</option>
+            <option>Minor</option>
+            <option>Trivial</option>
+          </select>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Card 3: Failing tests -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <div class="form-card-icon icon-amber">🧪</div>
+      <span class="form-card-label">Failing Test Cases</span>
+    </div>
+    <div class="form-card-body">
+
+      <div class="field">
+        <div class="field-label">Test input / assertion <span class="field-required">*</span></div>
+        <div class="field-hint">// Add the assertions that currently fail. The debugger will use these as experiments.</div>
+        <div class="test-list" id="testList"></div>
+        <button class="add-test-btn" onclick="addTest()">+ Add Test Case</button>
+      </div>
+
+      <div class="field" style="margin-top:20px;">
+        <div class="field-label">— or paste full test file</div>
+        <div class="field-hint">// Paste the entire test suite. The model will extract failing assertions.</div>
+        <textarea id="testFile" class="code-field" style="min-height:120px;"
+          placeholder="def test_divide_zero():&#10;    assert divide(5, 0) is None   # currently raises ZeroDivisionError"></textarea>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Card 4: Debug options -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <div class="form-card-icon icon-blue">⚙️</div>
+      <span class="form-card-label">Debug Options</span>
+    </div>
+    <div class="form-card-body">
+
+      <div class="field">
+        <div class="field-label">Debug mode</div>
+        <div class="mode-pills" id="modePills">
+          <button class="mode-pill selected" onclick="selectMode(this,'Full AutoSD')">Full AutoSD</button>
+          <button class="mode-pill" onclick="selectMode(this,'Hypothesis Only')">Hypothesis Only</button>
+          <button class="mode-pill" onclick="selectMode(this,'Patch Only')">Patch Only</button>
+          <button class="mode-pill" onclick="selectMode(this,'Verify Only')">Verify Only</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Inference model</div>
+        <select id="modelSel" onchange="updatePreview()">
+          <option>GPT-4</option>
+          <option>GPT-3.5 Turbo</option>
+          <option>Claude 3 Opus</option>
+          <option>Local (Offline)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Max hypotheses</div>
+        <div class="field-hint">// Limit how many fault hypotheses the model generates per cycle</div>
+        <div class="slider-row">
+          <input type="range" id="maxHyp" min="1" max="10" step="1" value="3"
+            oninput="document.getElementById('maxHypVal').textContent=this.value">
+          <span class="slider-val" id="maxHypVal">3</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">Output options</div>
+        <div class="toggle-row">
+          <button class="toggle on" id="tog1" onclick="toggleBtn('tog1')"></button>
+          <div class="toggle-label"><strong>Show confidence scores</strong>Display hypothesis confidence for each candidate fault</div>
+        </div>
+        <div class="toggle-row">
+          <button class="toggle on" id="tog2" onclick="toggleBtn('tog2')"></button>
+          <div class="toggle-label"><strong>Include full reasoning trace</strong>Attach step-by-step chain-of-thought to report</div>
+        </div>
+        <div class="toggle-row">
+          <button class="toggle on" id="tog3" onclick="toggleBtn('tog3')"></button>
+          <div class="toggle-label"><strong>Auto-accept patch if all tests pass</strong>Skip manual review when verification is clean</div>
+        </div>
+        <div class="toggle-row">
+          <button class="toggle" id="tog4" onclick="toggleBtn('tog4')"></button>
+          <div class="toggle-label"><strong>Export HTML report</strong>Auto-generate report.html after debugging session</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="action-row">
+    <div class="action-left">
+      <a href="dashboard.html" class="btn btn-ghost">← Cancel</a>
+      <button class="btn btn-ghost" onclick="resetForm()">↺ Reset</button>
+    </div>
+    <button class="btn btn-debug" id="runBtn" onclick="runDebug()" disabled>
+      <span class="spinner" id="spinner"></span>
+      <span id="runLabel">🐛 Start Debugging</span>
+    </button>
+  </div>
+
+</div>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-status">
+    <div class="status-dot"></div>
+    <span>GPT-4 API · Connected</span>
+  </div>
+  <span>ExplainLLM v1.0.0 · Blessing E. Nyakabau R227797R</span>
+  <span>© University of Zimbabwe 2026</span>
+</footer>
+
+<script>
+  // ── Init one test row ──
+  window.addEventListener('DOMContentLoaded', () => {
+    addTest();
+    updatePreview();
+  });
+
+  let testCount = 0;
+
+  function addTest() {
+    testCount++;
+    const list = document.getElementById('testList');
+    const row  = document.createElement('div');
+    row.className = 'test-row';
+    row.id = 'tr-' + testCount;
+    row.innerHTML = `
+      <span class="test-row-num">${String(testCount).padStart(2,'0')}</span>
+      <input type="text" placeholder="assert divide(5, 0) is None" oninput="updatePreview()">
+      <input type="text" class="test-expected" placeholder="Expected output" oninput="updatePreview()">
+      <button class="test-remove" onclick="removeTest('tr-${testCount}')">✕</button>
+    `;
+    list.appendChild(row);
+    updatePreview();
+  }
+
+  function removeTest(id) {
+    const el = document.getElementById(id);
+    if (el) { el.remove(); updatePreview(); }
+  }
+
+  // ── Drag & drop ──
+  const zone = document.getElementById('uploadZone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('drag-over');
+    const f = e.dataTransfer.files[0]; if (f) setFile(f);
+  });
+
+  function handleFile(input) { if (input.files[0]) setFile(input.files[0]); }
+
+  function setFile(f) {
+    document.getElementById('fileName').textContent = f.name;
+    document.getElementById('fileChosen').classList.add('show');
+    document.getElementById('prev-file').textContent = f.name;
+    if (!document.getElementById('filenameField').value) document.getElementById('filenameField').value = f.name;
+    const r = new FileReader();
+    r.onload = e => { document.getElementById('codeInput').value = e.target.result; checkReady(); };
+    r.readAsText(f);
+  }
+
+  function removeFile() {
+    document.getElementById('fileInput').value = '';
+    document.getElementById('fileChosen').classList.remove('show');
+    document.getElementById('prev-file').textContent = 'No file selected';
+    checkReady();
+  }
+
+  // ── Mode pills ──
+  function selectMode(el, label) {
+    document.querySelectorAll('.mode-pill').forEach(p => p.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('prev-mode').textContent = label;
+  }
+
+  // ── Toggle ──
+  function toggleBtn(id) { document.getElementById(id).classList.toggle('on'); }
+
+  // ── Preview ──
+  function updatePreview() {
+    document.getElementById('prev-model').textContent = document.getElementById('modelSel').value;
+    const tests = document.getElementById('testList').querySelectorAll('.test-row').length;
+    document.getElementById('prev-tests').textContent = tests;
+    checkReady();
+  }
+
+  function checkReady() {
+    const code = document.getElementById('codeInput').value.trim();
+    const desc = document.getElementById('bugDesc').value.trim();
+    document.getElementById('runBtn').disabled = !(code && desc);
+  }
+
+  // ── Reset ──
+  function resetForm() {
+    document.getElementById('codeInput').value = '';
+    document.getElementById('bugDesc').value   = '';
+    document.getElementById('expectedBeh').value = '';
+    document.getElementById('testFile').value  = '';
+    document.getElementById('filenameField').value = '';
+    document.getElementById('testList').innerHTML = '';
+    testCount = 0;
+    addTest();
+    removeFile();
+    document.querySelectorAll('.mode-pill').forEach((p, i) => p.classList.toggle('selected', i === 0));
+    document.getElementById('prev-mode').textContent = 'Full AutoSD';
+    updatePreview();
+  }
+
+  // ── Run ──
+  function runDebug() {
+    const btn     = document.getElementById('runBtn');
+    const spinner = document.getElementById('spinner');
+    const label   = document.getElementById('runLabel');
+    btn.disabled = true;
+    spinner.classList.add('show');
+    label.textContent = 'Hypothesising…';
+
+    const steps = [
+      { delay: 600,  s: 's1', c: 'c1', n: 's2', nl: 'sl2', msg: 'Experimenting…' },
+      { delay: 1600, s: 's2', c: 'c2', n: 's3', nl: 'sl3', msg: 'Patching…' },
+      { delay: 2600, s: 's3', c: 'c3', n: 's4', nl: 'sl4', msg: 'Verifying…' },
+    ];
+
+    steps.forEach(({ delay, s, c, n, nl, msg }) => {
+      setTimeout(() => {
+        document.getElementById(s).className = 'step-num done';
+        document.getElementById(s).textContent = '✓';
+        document.getElementById(c).classList.add('done');
+        document.getElementById(n).className = 'step-num active';
+        document.getElementById(nl).className = 'step-label active';
+        label.textContent = msg;
+      }, delay);
+    });
+
+    setTimeout(() => {
+      document.getElementById('s4').className = 'step-num done';
+      document.getElementById('s4').textContent = '✓';
+      window.location.href = 'report.html';
+    }, 3800);
+  }
+</script>
+
+</body>
+</html>

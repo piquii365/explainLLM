@@ -1,7 +1,7 @@
 
 <!DOCTYPE html><html lang='en'><head>
 <meta charset='UTF-8'>
-<title>ExplainLLM — run_pipeline</title>
+<title>ExplainLLM — stock_prediction_system</title>
 <style>
 body  { font-family: Segoe UI, Arial, sans-serif; max-width:900px;
         margin:40px auto; background:#f9f9f9; color:#222; }
@@ -27,164 +27,145 @@ h2    { color:#2E5090; margin-top:28px; }
 .bad { border-left:4px solid #c00000; padding-left:10px; }
 </style></head><body>
 <h1>&#128196; ExplainLLM Reasoning Report</h1>
-<p><b>Record ID:</b> run_pipeline &nbsp;|&nbsp;
-   <b>Generated:</b> 2026-04-07 10:11:34</p>
+<p><b>Record ID:</b> stock_prediction_system &nbsp;|&nbsp;
+   <b>Generated:</b> 2026-06-11 19:04:26</p>
 
 
 <h2>&#9989; Requirement Validation</h2>
 <div class='card violated'>
-  <p><b>Requirement:</b> WEEKLY OPERATIONS REVIEW SYSTEM
-HIGH-LEVEL REQUIREMENTS DOCUMENT (v1.0)
+  <p><b>Requirement:</b> FR1: Historical Stock Data Management
 
-1. PURPOSE OF THE SYSTEM
-The system shall provide a centralized platform for capturing, aggregating, and presenting weekly operational data for organizational review meetings.
-It replaces manual presentation preparation with automated dashboards and reporting.
+Description: The system shall allow users to upload and manage historical stock market datasets in CSV format.
 
-2. SYSTEM OBJECTIVES
-- Automate collection of operational data across departments
-- Provide real-time and weekly summarized metrics
-- Enable structured review of key areas:
-  * Ticketing
-  * Billing
-  * Projects & Tasks
-  * Sales & RFQs
-- Support meeting preparation and reporting
-- Improve visibility and accountability
+Inputs:
 
-3. CORE MODULES
+Stock dataset (.csv)
 
-3.1 Ticket Management Analytics Module
-- Track ticket volume and closure rate
-- Display:
-  * Tickets in queue
-  * Tickets over last 7 days
-  * Weekly trends
-- Allow filtering by team, priority, status, and time range
+Outputs:
 
-3.2 Billing & Worklog Module
-- Track weekly billing performance
-- Display:
-  * Worklogs per employee/project
-  * Billed vs expected hours
-  * Historical trends
+Successfully stored and validated dataset
+Dataset summary statistics
 
-3.3 Projects & Tasks Module
-- Track project progress
-- Display:
-  * Active projects
-  * Task completion status
-  * Delays/blockers
-- Categorize by department, project, priority
+Acceptance Criteria:
 
-3.4 Sales & RFQ Module
-- Track RFQs and sales performance
-- Display:
-  * Weekly sales metrics
-  * Pipeline status
-  * Conversion rates
+User can upload a valid CSV file.
+System validates required fields (Date, Open, High, Low, Close, Volume).
+Invalid datasets are rejected with appropriate error messages.
+FR2: Data Preprocessing and Feature Engineering
 
-3.5 Survey & Feedback Module
-- Capture feedback
-- Display summarized results and trends
+Description: The system shall preprocess uploaded stock data and generate features required for model training.
 
-3.6 Meeting & Agenda Module
-- Generate structured weekly meeting agenda
-- Include sections:
-  * Ticket Review
-  * Billing Status
-  * Projects & Tasks
-  * Sales & RFQ Review
-  * AOB
+Inputs:
 
-3.7 Reporting & Presentation Module
-- Generate exportable reports (PDF, PowerPoint)
-- Auto-populate slides
-- Support scheduled report generation
+Historical stock dataset
 
-4. DATA REQUIREMENTS
-Entities:
-- Tickets
-- Worklogs
-- Projects
-- Tasks
-- Employees
-- Sales Records
-- RFQs
-- Survey Responses
+Outputs:
 
-Data Sources:
-- Manual entry (MVP)
-- API integrations (future)
+Cleaned dataset
+Scaled dataset
+Generated technical indicators
 
-5. USER ROLES
-Admin:
-- Manage system and users
+Acceptance Criteria:
 
-Manager:
-- View dashboards
-- Generate reports
-- Edit agendas
+Missing values are handled automatically.
+Data is normalized using MinMaxScaler.
+Technical indicators such as SMA, EMA, RSI, and Volatility are generated.
+Processed data is stored for model training.
+FR3: Stock Price Prediction using LSTM and GRU Models
 
-Team Member:
-- Submit updates
-- View limited dashboards
+Description: The system shall train LSTM and GRU neural network models and generate stock price predictions.
 
-6. FUNCTIONAL REQUIREMENTS
-- Provide dashboards for all modules
-- Support filtering and drill-down
-- Maintain historical records
-- Enable role-based access control
+Inputs:
 
-7. NON-FUNCTIONAL REQUIREMENTS
+Processed stock data
+User-selected model (LSTM or GRU)
 
-Performance:
-- Dashboard load time < 3 seconds
+Outputs:
 
-Scalability:
-- Modular architecture
+Predicted stock prices
+Trained model files
+Performance metrics
 
-Security:
-- Authentication (JWT/OAuth)
-- Role-based access control
-- Data encryption
+Acceptance Criteria:
 
-Usability:
-- Clean UI
-- Minimal manual input
-- Export-ready outputs
+User can select either LSTM or GRU model.
+System trains the selected model successfully.
+Predictions are generated for future stock prices.
+Model performance metrics are calculated.
+FR4: Model Performance Evaluation
 
-8. SYSTEM ARCHITECTURE
-- Frontend: React/Angular
-- Backend: Node.js / .NET / Python
-- Database: PostgreSQL / SQL Server
+Description: The system shall evaluate and compare prediction performance of LSTM and GRU models.
 
-9. MVP SCOPE
-- Ticket dashboard
-- Billing summary
-- Project tracking (basic)
-- Manual data input
-- Simple report export
+Inputs:
 
-10. RISKS & ASSUMPTIONS
-Risks:
-- Poor data quality
-- Overengineering dashboards
-- Integration complexity
+Actual stock prices
+Predicted stock prices
 
-Assumptions:
-- Data exists in some form
-- Weekly review structure remains consistent</p>
+Outputs:
+
+MAE
+RMSE
+MAPE
+R² Score
+Model comparison report
+
+Acceptance Criteria:
+
+Metrics are automatically calculated after training.
+System displays comparative performance of both models.
+Best-performing model is identified.
+FR5: Interactive Dashboard and Visualization
+
+Description: The system shall provide dashboards for visualizing stock trends, predictions, and model performance.
+
+Inputs:
+
+Historical stock data
+Prediction results
+Evaluation metrics
+
+Outputs:
+
+Stock price trend charts
+Actual vs Predicted graphs
+Model performance dashboards
+Comparative analytics
+
+Acceptance Criteria:
+
+Users can view historical stock trends.
+Users can compare actual and predicted prices.
+Dashboard updates automatically when new predictions are generated.
+Model evaluation metrics are displayed visually.</p>
   <p><b>Verdict:</b> <span class='badge badge-violated'>
      VIOLATED</span></p>
-  <p><b>Conformance Score:</b> 6%</p>
+  <p><b>Conformance Score:</b> 10%</p>
   <div class='bar'><div class='fill'
-       style='width:6%'></div></div>
-  <p><b>Embedding Similarity (CodeBERT):</b> 0.9697</p>
-  <p><b>Reasoning:</b> The provided code comprises utility functions for logging prints, saving figures/tables, and loosely handling data loading, but it lacks any domain-specific modules, data models, dashboards, or APIs described in the requirements. There is no evidence of authentication/RBAC, persistence, frontend/backend architecture, or reporting exports (PDF/PPT) and scheduling. Consequently, it does not meet the core or MVP requirements for the Weekly Operations Review System.</p>
+       style='width:10%'></div></div>
+  <p><b>Embedding Similarity (CodeBERT):</b> 0.9766</p>
+  <p><b>Reasoning:</b> [{'step': 'FR1 - File upload capability', 'analysis': 'No endpoint/UI to upload CSVs; only file listing via list_dataset_files and reading via load_dataset.', 'impact_on_score': 'Major negative; core upload requirement missing.'}, {'step': 'FR1 - Required field validation and error handling', 'analysis': 'No checks for Date, Open, High, Low, Close, Volume; no error messaging for invalid datasets.', 'impact_on_score': 'Major negative; validation criteria unmet.'}, {'step': 'FR1 - Storage and summary statistics', 'analysis': 'No code to persist uploaded datasets or compute/display summary statistics.', 'impact_on_score': 'Negative; output criteria unmet.'}, {'step': 'FR2 - Missing value handling', 'analysis': 'No preprocessing routines present.', 'impact_on_score': 'Negative; acceptance criterion unmet.'}, {'step': 'FR2 - Normalization with MinMaxScaler', 'analysis': 'No scaler usage found.', 'impact_on_score': 'Negative; explicit requirement unmet.'}, {'step': 'FR2 - Technical indicators (SMA, EMA, RSI, Volatility)', 'analysis': 'No feature engineering or indicator computations.', 'impact_on_score': 'Negative; key functionality absent.'}, {'step': 'FR2 - Persisting processed data', 'analysis': 'No storage of cleaned/scaled data.', 'impact_on_score': 'Negative; output requirement unmet.'}, {'step': 'FR3 - Model selection and training (LSTM/GRU)', 'analysis': 'No modeling code, selection logic, or training pipeline.', 'impact_on_score': 'Major negative; core feature absent.'}, {'step': 'FR3 - Predictions and model files', 'analysis': 'No prediction generation or model persistence.', 'impact_on_score': 'Negative; outputs not produced.'}, {'step': 'FR4 - Performance metrics and comparison', 'analysis': 'No computation of MAE, RMSE, MAPE, R² or model comparison.', 'impact_on_score': 'Negative; evaluation requirements absent.'}, {'step': 'FR5 - Dashboards and visualizations', 'analysis': 'Some Streamlit session/auth hints exist, but no visualization or dashboard components.', 'impact_on_score': 'Negative; visualization requirements unmet.'}, {'step': 'Partial alignment via dataset loading', 'analysis': 'load_dataset can read CSV/Excel; list_dataset_files enumerates files.', 'impact_on_score': 'Slight positive; minimal support for handling existing datasets.'}]</p>
   <p><b>Missing:</b>
-     Ticket Management Analytics: ticket volume/closure tracking, queue counts, last 7 days and weekly trends with filters by team/priority/status/time;  Billing & Worklog: weekly billing performance, worklogs per employee/project, billed vs expected hours, historical trends;  Projects & Tasks: active projects, task completion status, delays/blockers, categorization by department/project/priority;  Sales & RFQ: weekly sales metrics, pipeline status, conversion rates;  Survey & Feedback: capture feedback and display summarized results/trends;  Meeting & Agenda: generate structured weekly agenda with required sections;  Reporting & Presentation: export to PDF/PowerPoint, auto-populated slides, scheduled report generation;  Dashboards and filtering/drill-down UI across all modules;  Data model and persistence for entities (Tickets, Worklogs, Projects, Tasks, Employees, Sales, RFQs, Surveys) with historical records;  Authentication (JWT/OAuth) and role-based access control (Admin/Manager/Team Member);  Backend services (Node/.NET/Python) and database (PostgreSQL/SQL Server) integration;  Frontend application (React/Angular) implementing clean, export-ready UI;  Performance, security (encryption), and scalability concerns addressed;  MVP features: ticket dashboard, billing summary, basic project tracking, manual data input, simple report export; </p>
+     CSV upload interface/endpoint and persistence of uploaded files;  Validation of required fields (Date, Open, High, Low, Close, Volume) with explicit error messages;  Dataset summary statistics generation and display;  Preprocessing pipeline to handle missing values automatically;  Data normalization using MinMaxScaler;  Feature engineering for SMA, EMA, RSI, and Volatility;  Storing cleaned/scaled/feature-enriched data for training;  Model selection UI/parameter to choose LSTM or GRU;  Training pipeline for LSTM and GRU models and saving trained model files;  Prediction generation for future stock prices;  Calculation of MAE, RMSE, MAPE, and R²;  Comparative evaluation of LSTM vs GRU and best-model identification;  Interactive dashboards: historical trends, actual vs predicted, performance visuals, and auto-updates upon new predictions; </p>
   
 </div>
 
+
+
+
+<h2>&#128274; Security &amp; Compliance Checks</h2>
+<div class='card'>
+  <p><b>Compliance Score:</b> 75%</p>
+  <div class='bar'><div class='fill'
+       style='width:75%'></div></div>
+  <p><b>Rationale:</b> 1 potential security issue(s) detected across 1 constraint area(s).</p>
+  
+    <p><b>Detected Issues:</b></p>
+    <ul>
+      
+      <li>[SEC-01] Potential hard-coded credential detected.</li>
+      
+    </ul>
+  
+</div>
 
 </body></html>
